@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MyDesk — Remote Desktop</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <!-- Login Screen -->
+  <div id="login-view" class="overlay">
+    <div class="login-card">
+      <div class="brand">
+        <div class="brand-icon">RD</div>
+        <div>
+          <h1>MyDesk</h1>
+          <p class="subtitle">Self-Hosted Home PC Remote Desktop</p>
+        </div>
+      </div>
+
+      <form id="login-form" autocomplete="off">
+        <label for="password-input">Access Password</label>
+        <div class="input-row">
+          <input
+            id="password-input"
+            type="password"
+            placeholder="Enter host password"
+            required
+            autofocus
+          />
+          <button type="button" id="toggle-pw-btn" class="btn-icon" title="Show/Hide Password">👁</button>
+        </div>
+        <div id="login-error" class="error-msg" hidden></div>
+        <button type="submit" id="login-btn" class="btn-primary">Connect to Home PC</button>
+      </form>
+
+      <div id="demo-badge-login" class="demo-note" hidden>
+        Demo Mode Active — Synthetic display &amp; mock input
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Remote Desktop Stage -->
+  <div id="desktop-view" hidden>
+    <!-- Floating Top Toolbar -->
+    <header id="toolbar" class="toolbar">
+      <div class="toolbar-inner">
+        <div class="tb-group">
+          <span id="status-dot" class="dot dot-connecting" title="Connection status"></span>
+          <span class="tb-title">MyDesk</span>
+          <span id="demo-pill" class="pill pill-amber" hidden>DEMO</span>
+          <span id="stats-pill" class="pill pill-mono">0 fps · -- ms · 0 KB/s</span>
+        </div>
+
+        <div class="tb-group">
+          <button id="fullscreen-btn" class="tb-btn" title="Fullscreen + Keyboard Lock (captures Ctrl+W, Alt+Tab, Win)">
+            ⛶ Fullscreen
+          </button>
+          <button id="keys-btn" class="tb-btn" title="Send special keys & shortcuts">
+            ⌨ Keys
+          </button>
+          <button id="clipboard-btn" class="tb-btn" title="Sync clipboard with home PC">
+            📋 Clipboard
+          </button>
+          <button id="settings-btn" class="tb-btn" title="Display, monitor & quality settings">
+            ⚙ Display
+          </button>
+          <button id="pointer-lock-btn" class="tb-btn" title="Toggle relative mouse (Pointer Lock)">
+            🎯 Rel Mouse
+          </button>
+          <button id="lock-pc-btn" class="tb-btn tb-warn" title="Lock Windows PC immediately">
+            🔒 Lock PC
+          </button>
+          <button id="logout-btn" class="tb-btn tb-danger" title="Disconnect and sign out">
+            ⏻ Logout
+          </button>
+          <button id="collapse-tb-btn" class="tb-btn tb-ghost" title="Hide toolbar">▲</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Minimal Reveal Tab when Toolbar is Hidden -->
+    <button id="reveal-tb-btn" class="reveal-tab" hidden title="Show toolbar">
+      ▼ MyDesk
+    </button>
+
+    <!-- Popover: Special Keys -->
+    <section id="keys-panel" class="popover" hidden>
+      <div class="popover-header">
+        <strong>Special Keys &amp; Shortcuts</strong>
+        <button class="close-popover" data-close="keys-panel">✕</button>
+      </div>
+      <div class="popover-body">
+        <p class="hint">
+          Tip: Enter <strong>Fullscreen</strong> in Chrome/Edge to enable Keyboard Lock so
+          <code>Alt+Tab</code>, <code>Ctrl+W</code>, and <code>Win</code> go straight to your PC.
+        </p>
+
+        <div class="section-label">One-Click Combos</div>
+        <div class="key-grid">
+          <button class="key-btn" data-combo="MetaLeft">Win Key</button>
+          <button class="key-btn" data-combo="AltLeft,Tab">Alt + Tab</button>
+          <button class="key-btn" data-combo="ControlLeft,ShiftLeft,Escape">Task Mgr</button>
+          <button class="key-btn" data-combo="MetaLeft,KeyD">Win + D</button>
+          <button class="key-btn" data-combo="MetaLeft,KeyE">Explorer</button>
+          <button class="key-btn" data-combo="MetaLeft,KeyR">Run (Win+R)</button>
+          <button class="key-btn" data-combo="AltLeft,F4">Alt + F4</button>
+          <button class="key-btn" data-combo="PrintScreen">PrtSc</button>
+          <button class="key-btn" data-combo="Escape">Esc</button>
+        </div>
+
+        <div class="section-label">Hold Modifiers (Sticky)</div>
+        <div class="sticky-row">
+          <button class="sticky-btn" data-sticky="ControlLeft">Ctrl</button>
+          <button class="sticky-btn" data-sticky="AltLeft">Alt</button>
+          <button class="sticky-btn" data-sticky="ShiftLeft">Shift</button>
+          <button class="sticky-btn" data-sticky="MetaLeft">Win</button>
+          <button id="release-keys-btn" class="key-btn">Release All</button>
+        </div>
+
+        <div class="section-label">Type Text Directly (Unicode)</div>
+        <div class="inline-form">
+          <input id="type-text-input" type="text" placeholder="Type text to inject directly..." />
+          <button id="type-text-btn" class="btn-small">Type</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Popover: Clipboard Sync -->
+    <section id="clipboard-panel" class="popover" hidden>
+      <div class="popover-header">
+        <strong>Clipboard Sync</strong>
+        <button class="close-popover" data-close="clipboard-panel">✕</button>
+      </div>
+      <div class="popover-body">
+        <textarea id="clipboard-text" rows="5" placeholder="Paste text here to send to your home PC, or click Pull to read your home PC's clipboard..."></textarea>
+        <div class="btn-row">
+          <button id="clip-pull-btn" class="btn-small">↓ Pull from PC</button>
+          <button id="clip-send-btn" class="btn-small">↑ Send to PC</button>
+          <button id="clip-paste-btn" class="btn-small btn-accent">↑ Send &amp; Ctrl+V</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Popover: Display Settings -->
+    <section id="settings-panel" class="popover" hidden>
+      <div class="popover-header">
+        <strong>Display &amp; Stream Settings</strong>
+        <button class="close-popover" data-close="settings-panel">✕</button>
+      </div>
+      <div class="popover-body">
+        <label class="field">
+          <span>Monitor</span>
+          <select id="monitor-select"></select>
+        </label>
+
+        <label class="field">
+          <span>Quality: <strong id="quality-val">70</strong>%</span>
+          <input id="quality-range" type="range" min="25" max="95" step="5" value="70" />
+        </label>
+
+        <label class="field">
+          <span>Max FPS</span>
+          <select id="fps-select">
+            <option value="10">10 FPS (Low bandwidth)</option>
+            <option value="15">15 FPS</option>
+            <option value="24" selected>24 FPS (Balanced)</option>
+            <option value="30">30 FPS (Smooth)</option>
+            <option value="60">60 FPS (Fast LAN/Fiber)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Resolution Scale</span>
+          <select id="scale-select">
+            <option value="1.0" selected>100% (Native)</option>
+            <option value="0.75">75% (Faster)</option>
+            <option value="0.5">50% (Low bandwidth)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Encoding</span>
+          <select id="fmt-select">
+            <option value="jpeg" selected>JPEG (Fastest encode)</option>
+            <option value="webp">WebP (Smaller frames)</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Viewport Mode</span>
+          <select id="view-mode-select">
+            <option value="fit" selected>Fit to Window</option>
+            <option value="native">1:1 Native (Scrollable)</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- Toast Notifications -->
+    <div id="toast" class="toast" hidden></div>
+
+    <!-- Reconnecting Banner -->
+    <div id="reconnect-banner" class="reconnect-banner" hidden>
+      <span id="reconnect-msg">Connection lost. Reconnecting…</span>
+      <button id="reconnect-now-btn" class="btn-small">Reconnect Now</button>
+    </div>
+
+    <!-- Canvas Viewport -->
+    <main id="viewport" class="viewport mode-fit">
+      <canvas id="screen-canvas" tabindex="0"></canvas>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
